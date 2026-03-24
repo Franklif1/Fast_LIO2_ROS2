@@ -16,8 +16,9 @@ enum LID_TYPE
   AVIA = 1,
   VELO16,
   OUST64,
-  MID360
-};  //{1, 2, 3}
+  MID360,
+  HAP // 新增 HAP 类型, 枚举值为 5
+};  //{1, 2, 3, 4, 5}
 enum TIME_UNIT
 {
   SEC = 0,
@@ -114,14 +115,14 @@ POINT_CLOUD_REGISTER_POINT_STRUCT(ouster_ros::Point,
 
 namespace livox_ros
 {
-typedef struct {
-  float x;            /**< X axis, Unit:m */
-  float y;            /**< Y axis, Unit:m */
-  float z;            /**< Z axis, Unit:m */
-  float reflectivity; /**< Reflectivity   */
-  uint8_t tag;        /**< Livox point tag   */
-  uint8_t line;       /**< Laser line id     */
-} LivoxPointXyzrtl;
+// typedef struct {
+//   float x;            /**< X axis, Unit:m */
+//   float y;            /**< Y axis, Unit:m */
+//   float z;            /**< Z axis, Unit:m */
+//   float reflectivity; /**< Reflectivity   */
+//   uint8_t tag;        /**< Livox point tag   */
+//   uint8_t line;       /**< Laser line id     */
+// } LivoxPointXyzrtl;
 
 typedef struct {
   float x;            /**< X axis, Unit:m */
@@ -131,15 +132,27 @@ typedef struct {
   uint8_t tag;        /**< Livox point tag   */
   uint8_t line;       /**< Laser line id     */
 } LivoxPointXyzitl;
+
+// 新增 HAP 的点云结构体，专门匹配带有 float64 timestamp 的 PointCloud2 格式
+typedef struct {
+  float x;            
+  float y;            
+  float z;            
+  float intensity;    
+  uint8_t tag;        
+  uint8_t line;       
+  double timestamp;   /**< float64 Timestamp of point */
+} LivoxHAPPoint;
+
 }
-POINT_CLOUD_REGISTER_POINT_STRUCT(livox_ros::LivoxPointXyzrtl,
-    (float, x, x)
-    (float, y, y)
-    (float, z, z)
-    (float, reflectivity, reflectivity)
-    (uint8_t, tag, tag)
-    (uint8_t, line, line)
-)
+// POINT_CLOUD_REGISTER_POINT_STRUCT(livox_ros::LivoxPointXyzrtl,
+//     (float, x, x)
+//     (float, y, y)
+//     (float, z, z)
+//     (float, reflectivity, reflectivity)
+//     (uint8_t, tag, tag)
+//     (uint8_t, line, line)
+// )
 
 POINT_CLOUD_REGISTER_POINT_STRUCT(livox_ros::LivoxPointXyzitl,
     (float, x, x)
@@ -148,6 +161,17 @@ POINT_CLOUD_REGISTER_POINT_STRUCT(livox_ros::LivoxPointXyzitl,
     (float, intensity, intensity)
     (uint8_t, tag, tag)
     (uint8_t, line, line)
+)
+
+// 注册 HAP 结构体，让 PCL 能自动解析传入的 ROS PointCloud2 消息字段
+POINT_CLOUD_REGISTER_POINT_STRUCT(livox_ros::LivoxHAPPoint,
+    (float, x, x)
+    (float, y, y)
+    (float, z, z)
+    (float, intensity, intensity)
+    (uint8_t, tag, tag)
+    (uint8_t, line, line)
+    (double, timestamp, timestamp)
 )
 
 class Preprocess
@@ -177,6 +201,7 @@ private:
   void oust64_handler(const sensor_msgs::msg::PointCloud2::UniquePtr &msg);
   void velodyne_handler(const sensor_msgs::msg::PointCloud2::UniquePtr &msg);
   void mid360_handler(const sensor_msgs::msg::PointCloud2::UniquePtr &msg);
+  void hap_handler(const sensor_msgs::msg::PointCloud2::UniquePtr &msg); // 新增的 handler
   void default_handler(const sensor_msgs::msg::PointCloud2::UniquePtr &msg);
   void give_feature(PointCloudXYZI &pl, vector<orgtype> &types);
   void pub_func(PointCloudXYZI &pl, const rclcpp::Time &ct);
